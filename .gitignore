@@ -4,3 +4,5 @@ __pycache__/
 
 Dataset/
 .env
+
+outputs/private_*.csv
