@@ -2,15 +2,22 @@ import pandas as pd
 
 
 def remove_duplicates(data, name):
-    duplicate_count = data.duplicated().sum()
+
+    duplicate_mask = data.duplicated(keep="first")
+
+    rejected = pd.DataFrame({
+        "Dataset": name,
+        "Row_Number": data.index[duplicate_mask] + 2,
+        "Reason": "Duplicate record"
+    })
 
     cleaned_data = data.drop_duplicates().copy()
 
-    print(f"\n{name}:")
-    print(f"Duplicate rows removed: {duplicate_count}")
-    print(f"Remaining rows: {len(cleaned_data)}")
+    print(
+        f"{name}: Removed {len(rejected)} duplicate records"
+    )
 
-    return cleaned_data
+    return cleaned_data, rejected
 
 
 def normalize_dates(data, date_columns):
