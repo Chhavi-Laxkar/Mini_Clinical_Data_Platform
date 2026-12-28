@@ -58,11 +58,18 @@ def normalize_drug_names(data):
     cleaned_data = data.copy()
 
     if "DESCRIPTION" in cleaned_data.columns:
+
         cleaned_data["DESCRIPTION"] = (
             cleaned_data["DESCRIPTION"]
             .astype("string")
             .str.strip()
             .str.lower()
+        )
+
+        cleaned_data["GENERIC_DRUG"] = cleaned_data["DESCRIPTION"].apply(
+            lambda name: "metformin"
+            if "metformin" in str(name)
+            else name
         )
 
     print("\nDrug names normalized successfully!")
@@ -79,12 +86,17 @@ def normalize_lab_units(data):
             cleaned_data["UNITS"]
             .astype("string")
             .str.strip()
-            .str.lower()
         )
+
+        cleaned_data["UNITS"] = cleaned_data["UNITS"].replace({
+            "percent": "%",
+            "Percentage": "%"
+        })
 
     print("\nLab units normalized successfully!")
 
     return cleaned_data
+
 
 def validate_required_dates(data, date_column, name):
 
