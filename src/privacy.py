@@ -29,7 +29,11 @@ def shift_patient_dates(data, patient_column, date_columns):
     if not secret_key:
         raise ValueError("Privacy secret key is missing!")
 
-    for patient_id in shifted_data[patient_column].dropna().unique():
+    patient_ids = shifted_data[patient_column]
+
+    shift_mapping = {}
+
+    for patient_id in patient_ids.dropna().unique():
 
         hash_value = hmac.new(
             secret_key.encode(),
@@ -37,17 +41,20 @@ def shift_patient_dates(data, patient_column, date_columns):
             hashlib.sha256
         ).hexdigest()
 
-        shift_days = (int(hash_value[:8], 16) % 731) - 365
+        shift_mapping[patient_id] = (
+            int(hash_value[:8], 16) % 731
+        ) - 365
 
-        patient_mask = shifted_data[patient_column] == patient_id
+    shift_days = patient_ids.map(shift_mapping)
 
-        for column in date_columns:
+    time_shift = pd.to_timedelta(shift_days, unit="D")
 
-            if column in shifted_data.columns:
+    for column in date_columns:
 
-                shifted_data.loc[patient_mask, column] = (
-                    shifted_data.loc[patient_mask, column]
-                    + pd.Timedelta(days=shift_days)
-                )
+        if column in shifted_data.columns:
+
+            shifted_data[column] = (
+                shifted_data[column] + time_shift
+            )
 
     return shifted_data
