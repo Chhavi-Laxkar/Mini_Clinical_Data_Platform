@@ -31,10 +31,21 @@ DATA_FOLDER = args.data_folder
 
 patients, conditions, medications, observations = load_data(DATA_FOLDER)
 
-patients = remove_duplicates(patients, "Patients")
-conditions = remove_duplicates(conditions, "Conditions")
-medications = remove_duplicates(medications, "Medications")
-observations = remove_duplicates(observations, "Observations")
+patients, rejected_patients_duplicates = remove_duplicates(
+    patients, "Patients"
+)
+
+conditions, rejected_conditions_duplicates = remove_duplicates(
+    conditions, "Conditions"
+)
+
+medications, rejected_medications_duplicates = remove_duplicates(
+    medications, "Medications"
+)
+
+observations, rejected_observations_duplicates = remove_duplicates(
+    observations, "Observations"
+)
 
 patients = normalize_dates(patients, ["BIRTHDATE", "DEATHDATE"])
 conditions = normalize_dates(conditions, ["START", "STOP"])
@@ -102,6 +113,10 @@ os.makedirs("outputs", exist_ok=True)
 
 rejected_records = pd.concat(
     [
+        rejected_patients_duplicates,
+        rejected_conditions_duplicates,
+        rejected_medications_duplicates,
+        rejected_observations_duplicates,
         rejected_conditions,
         rejected_medications,
         rejected_observations,
@@ -255,9 +270,7 @@ print(
 
 # HbA1c Analysis After Metformin Start
 
-hba1c_records = observations[
-    observations["CODE"].astype(str) == "4548-4"
-].copy()
+hba1c_records = hba1c_data.copy()
 
 hba1c_records["VALUE"] = pd.to_numeric(
     hba1c_records["VALUE"],
@@ -382,7 +395,7 @@ for dataset in [
             if pd.notna(x) else x
         )
 
-        
+
 # Remove direct personal identifiers from patient dataset
 
 sensitive_columns = [
