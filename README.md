@@ -1,43 +1,89 @@
 # Mini Clinical Data Platform
 
-## 1. Project Overview
+A privacy-preserving clinical data processing platform developed for Dumroo Hackathon 2026 – Problem 3.
 
-The Mini Clinical Data Platform is a Python-based clinical data processing system developed for the Dumroo Hackathon 2026.
+## Project Overview
 
-The platform processes multiple clinical datasets, performs data cleaning and validation, normalizes selected clinical information, and supports privacy-safe aggregate research queries.
+The Mini Clinical Data Platform processes synthetic clinical datasets to identify patients who meet specific research criteria while protecting sensitive patient information.
 
-The main objective is to identify eligible adult patients based on medication history, Type 2 Diabetes diagnosis, and HbA1c laboratory results.
+The platform integrates patient demographics, medical conditions, medication records, and laboratory observations into a structured data processing pipeline.
 
-This project is developed as a research prototype and is not intended for medical diagnosis or clinical decision-making.
+It focuses on data quality, clinical research accuracy, privacy protection, and secure aggregate reporting.
 
-## 2. Problem Statement
+## Research Question
 
-Clinical datasets often contain missing values, duplicate records, inconsistent formats, invalid patient references, and sensitive patient information.
+**How many patients aged 18 or over when they started metformin, with Type 2 Diabetes, had at least one HbA1c value above 5.7% after their first metformin date?**
 
-This platform addresses these challenges through:
+## Dataset Information
 
-- Clinical data ingestion.
-- Data cleaning and validation.
-- Duplicate record handling.
-- Date and clinical information normalization.
-- Rejected-record auditing.
-- Patient pseudonymization.
-- Privacy-safe aggregate queries.
+The project uses four synthetic clinical datasets:
 
-## 3. Dataset Information
+| Dataset | Original Records |
+|---|---:|
+| Patients | 3,539 |
+| Conditions | 35,874 |
+| Medications | 371,210 |
+| Observations | 1,480,409 |
 
-The platform processes four clinical CSV datasets:
+All datasets are connected using patient identifiers.
 
-1. Patients
-2. Conditions
-3. Medications
-4. Observations
+## Key Features
 
-The datasets are stored locally in the `Dataset/` directory.
+### 1. Data Ingestion
+- Loads four clinical CSV datasets.
+- Supports a configurable dataset folder.
+- Checks the availability and quality of input data.
 
-**Note:** Original clinical datasets are not included in this public repository to protect patient privacy and comply with the hackathon requirements.
+### 2. Data Cleaning and Validation
+- Detects and removes duplicate records.
+- Normalizes date fields.
+- Validates required dates.
+- Identifies missing and unknown patient references.
+- Normalizes medication names.
+- Standardizes laboratory units.
 
-## 4. Project Structure
+### 3. Privacy Protection
+- Replaces patient identifiers with stable pseudonyms.
+- Uses HMAC-SHA256 for pseudonym generation.
+- Removes direct personal identifiers.
+- Pseudonymizes encounter and payer identifiers.
+- Applies consistent patient-wise date shifting across datasets.
+- Keeps private output datasets separate from public repository files.
+
+### 4. Clinical Research Query
+
+The research query follows these rules:
+
+- Medication must contain Metformin.
+- Uses the earliest Metformin START date.
+- Patient must be at least 18 years old on that date.
+- Type 2 Diabetes is identified using SNOMED code `44054006`.
+- HbA1c is identified using LOINC code `4548-4`.
+- HbA1c value must be greater than 5.7%.
+- HbA1c must be recorded on a later calendar day than the first Metformin date.
+- HbA1c unit must be `%`.
+
+### 5. Privacy-Safe Aggregate Reporting
+- Generates aggregate research summaries.
+- Allows only approved aggregate metrics.
+- Suppresses counts below 10.
+- Does not expose individual patient records through the aggregate query interface.
+
+## Research Results
+
+The pipeline produced the following results:
+
+| Metric | Count |
+|---|---:|
+| Unique Metformin Patients | 215 |
+| Adult Metformin Patients | 215 |
+| Type 2 Diabetes Records | 382 |
+| Qualifying HbA1c Records | 658 |
+| Final Eligible Patients | **66** |
+
+**Final Research Finding:** 66 unique patients met all the specified research criteria.
+
+## Project Structure
 
 ```text
 Mini-Clinical-Data-Platform/
@@ -62,143 +108,114 @@ Mini-Clinical-Data-Platform/
 │   └── rejected_records_audit.csv
 │
 ├── main.py
-├── requirements.txt
 ├── README.md
 ├── DESIGN.md
+├── requirements.txt
 └── .gitignore
 ```
 
-## 5. Technologies Used
+Private patient-level CSV outputs are generated locally and excluded from Git tracking.
 
-- Python
-- Pandas
-- CSV Data Processing
-- Data Cleaning and Validation
-- HMAC-SHA256
-- Unit Testing
+## Installation
 
-## 6. Key Features
+Clone the repository:
 
-### Clinical Data Ingestion
-Loads four clinical CSV datasets using Python and Pandas.
+```bash
+git clone https://github.com/Chhavi-Laxkar/Mini_Clinical_Data_Platform.git
+```
 
-### Data Cleaning
-Handles duplicate records, missing values, date normalization, patient reference validation, and clinical text standardization.
+Move into the project directory:
 
-### Data Validation
-Checks invalid dates, missing patient identifiers, and unknown patient references.
+```bash
+cd Mini_Clinical_Data_Platform
+```
 
-### Rejected Records Audit
-Maintains an audit output containing rejected records and their rejection reasons.
-
-### Privacy Protection
-Uses HMAC-SHA256 to generate stable pseudonymous patient identifiers.
-
-### Aggregate Query System
-Provides aggregate research summaries and suppresses counts below the configured minimum threshold of 10.
-
-## 7. Research Question
-
-Identify distinct patients who satisfy all the following conditions:
-
-1. Are at least 18 years old at their earliest recorded Metformin start date.
-2. Have a Type 2 Diabetes diagnosis with SNOMED code `44054006`.
-3. Have an HbA1c observation with LOINC code `4548-4` and a value greater than 5.7%.
-4. The qualifying HbA1c observation must occur on a later calendar day than the earliest Metformin start date.
-
-## 8. Preliminary Research Results
-
-The current execution produced the following aggregate results:
-
-| Metric | Count |
-|---|---:|
-| Unique Metformin Patients | 215 |
-| Adult Metformin Patients | 215 |
-| Type 2 Diabetes Records | 382 |
-| Qualifying HbA1c Records | 658 |
-| Final Eligible Patients | 66 |
-
-These are preliminary results based on the current implementation and input datasets.
-
-## 9. Installation and Execution
-
-### Step 1: Install Dependencies
+Install dependencies:
 
 ```bash
 py -m pip install -r requirements.txt
 ```
 
-### Step 2: Configure Privacy Secret
+## Environment Configuration
 
-In PowerShell, set the environment variable:
+The platform uses an environment variable for pseudonym generation and consistent date shifting.
+
+In PowerShell:
 
 ```powershell
-$env:CLINICAL_DATA_SECRET="YOUR_PRIVATE_SECRET"
+$env:CLINICAL_DATA_SECRET="YourPrivateSecretKey"
 ```
 
-Use your own private secret. Do not upload it to GitHub.
+Keep this secret private. Do not commit it to GitHub.
 
-### Step 3: Run the Main Application
+## Run the Project
+
+Execute the complete pipeline:
 
 ```bash
 py main.py
 ```
 
-### Step 4: Run Aggregate Queries
+To use a different dataset folder:
 
 ```bash
-py src/query.py
+py main.py --data-folder "path/to/dataset"
 ```
 
-### Step 5: Run Validation Tests
+## Run Tests
+
+Execute the validation test suite:
 
 ```bash
 py -m unittest discover -s tests -v
 ```
 
-## 10. Output Files
+## Output Files
 
-The platform generates:
+The pipeline generates:
 
 - `research_summary.csv` – Aggregate research results.
-- `rejected_records_audit.csv` – Rejected-record audit information and reasons.
+- `rejected_records_audit.csv` – Records rejected during validation and duplicate handling.
+- `private_patients.csv` – Privacy-protected patient data.
+- `private_conditions.csv` – Privacy-protected condition data.
+- `private_medications.csv` – Privacy-protected medication data.
+- `private_observations.csv` – Privacy-protected observation data.
 
-## 11. Privacy and Security
+Private datasets are excluded from the public repository.
 
-- Patient identifiers are pseudonymized using HMAC-SHA256.
-- Aggregate counts below 10 are suppressed.
-- Original clinical datasets should not be publicly shared.
-- Patient-level information should not be included in public output files.
-- Privacy secrets must be stored securely and excluded from version control.
+## Technology Stack
 
-**Note:** Pseudonymization is not the same as complete anonymization.
+- Python
+- Pandas
+- HMAC and SHA-256
+- CSV Data Processing
+- Python Unittest
 
-## 12. Limitations
+## Privacy and Security Considerations
 
-- Drug normalization currently focuses on text standardization.
-- Laboratory unit normalization does not perform all numerical unit conversions.
-- Results depend on the quality and consistency of the input datasets.
-- The current platform is a research prototype.
+The platform uses pseudonymization, direct identifier removal, consistent date shifting, and aggregate count suppression.
 
-## 13. Future Improvements
+Aggregate queries are restricted to approved metrics. Counts below 10 are suppressed to reduce disclosure risks.
 
-- Advanced clinical terminology mapping.
-- More comprehensive laboratory unit conversion.
-- Additional automated validation tests.
-- Configurable dataset input paths.
-- Interactive research dashboard.
-- Improved aggregate query interface.
+Repeated or overlapping queries may still create re-identification risks. The current implementation does not provide a complete query-history or differencing-attack prevention mechanism.
 
-## 14. Design Documentation
+## Limitations
 
-Refer to `DESIGN.md` for system architecture, module descriptions, privacy design, limitations, future improvements, and the AI usage log.
+- The project uses synthetic clinical datasets.
+- Results depend on the quality and completeness of input records.
+- Pseudonymization is not equivalent to full anonymization.
+- Aggregate suppression alone cannot eliminate all re-identification risks.
+- The platform is a research prototype and is not intended for clinical diagnosis or treatment decisions.
 
-## 15. AI Usage Disclosure
+## Author
 
-AI assistance was used for understanding requirements, Python implementation guidance, debugging, documentation, and testing support.
+**Chhavi Laxkar**
 
-The project was executed and tested locally.
+GitHub: https://github.com/Chhavi-Laxkar
 
-## 16. Disclaimer
+LinkedIn: https://www.linkedin.com/in/chhavi-laxkar-168234411/
 
-This platform is developed strictly for educational and research purposes. It is not a medical diagnostic tool and must not be used for patient treatment decisions.
+## Project
+
+Dumroo Hackathon 2026  
+Problem 3 – Mini Clinical Data Platform
