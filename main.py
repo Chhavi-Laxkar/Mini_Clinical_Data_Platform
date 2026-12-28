@@ -104,10 +104,11 @@ medications = normalize_drug_names(medications)
 observations = normalize_lab_units(observations)
 
 # HbA1c Unit Analysis
-
 hba1c_data = observations[
-    observations["CODE"].astype(str) == "4548-4"
-]
+    (observations["CODE"].astype(str) == "4548-4") &
+    (observations["UNITS"] == "%")
+].copy()
+
 
 print("\n--- HbA1c Analysis ---")
 
@@ -142,7 +143,7 @@ print("\nSample Metformin Records:")
 
 print(
     metformin_data[
-        ["PATIENT", "START", "DESCRIPTION"]
+        ["START", "DESCRIPTION"]
     ].head(10)
 )
 
