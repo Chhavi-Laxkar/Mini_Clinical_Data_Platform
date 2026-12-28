@@ -1,5 +1,5 @@
 import pandas as pd
-
+import argparse
 
 from src.ingestion import load_data, check_data_quality
 from src.privacy import generate_pseudonym
@@ -12,8 +12,22 @@ from src.cleaning import (
     validate_required_dates
 )
 
+# Configurable Dataset Folder
 
-DATA_FOLDER = "Dataset"
+parser = argparse.ArgumentParser(
+    description="Mini Clinical Data Platform"
+)
+
+parser.add_argument(
+    "--data-folder",
+    type=str,
+    default="Dataset",
+    help="Path to the folder containing clinical CSV files"
+)
+
+args = parser.parse_args()
+
+DATA_FOLDER = args.data_folder
 
 patients, conditions, medications, observations = load_data(DATA_FOLDER)
 
