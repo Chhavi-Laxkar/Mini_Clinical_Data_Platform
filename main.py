@@ -2,7 +2,7 @@ import pandas as pd
 import argparse
 
 from src.ingestion import load_data, check_data_quality
-from src.privacy import generate_pseudonym
+from src.privacy import generate_pseudonym, shift_patient_dates
 from src.cleaning import (
     remove_duplicates,
     normalize_dates,
@@ -40,6 +40,28 @@ patients = normalize_dates(patients, ["BIRTHDATE", "DEATHDATE"])
 conditions = normalize_dates(conditions, ["START", "STOP"])
 medications = normalize_dates(medications, ["START", "STOP"])
 observations = normalize_dates(observations, ["DATE"])
+
+
+# Apply consistent patient-wise date shifting
+
+patients = shift_patient_dates(
+    patients, "Id", ["BIRTHDATE", "DEATHDATE"]
+)
+
+conditions = shift_patient_dates(
+    conditions, "PATIENT", ["START", "STOP"]
+)
+
+medications = shift_patient_dates(
+    medications, "PATIENT", ["START", "STOP"]
+)
+
+observations = shift_patient_dates(
+    observations, "PATIENT", ["DATE"]
+)
+
+print("\nPatient-wise date shifting completed successfully!")
+
 
 # Required Date Validation
 
@@ -321,3 +343,77 @@ research_summary.to_csv(
 print("\nResearch summary saved successfully!")
 
 print("Rejected records audit saved successfully!")
+
+# Generate Privacy-Safe Datasets
+
+private_patients = patients.copy()
+private_conditions = conditions.copy()
+private_medications = medications.copy()
+private_observations = observations.copy()
+
+# Replace Patient IDs
+
+private_patients["Id"] = (
+    private_patients["Id"].apply(generate_pseudonym)
+)
+
+# Replace Patient, Encounter and Payer IDs
+
+for dataset in [
+    private_conditions,
+    private_medications,
+    private_observations
+]:
+
+    if "PATIENT" in dataset.columns:
+        dataset["PATIENT"] = dataset["PATIENT"].apply(
+            generate_pseudonym
+        )
+
+    if "ENCOUNTER" in dataset.columns:
+        dataset["ENCOUNTER"] = dataset["ENCOUNTER"].apply(
+            lambda x: generate_pseudonym("ENCOUNTER_" + str(x))
+            if pd.notna(x) else x
+        )
+
+    if "PAYER" in dataset.columns:
+        dataset["PAYER"] = dataset["PAYER"].apply(
+            lambda x: generate_pseudonym("PAYER_" + str(x))
+            if pd.notna(x) else x
+        )
+
+        
+# Remove direct personal identifiers from patient dataset
+
+sensitive_columns = [
+    "SSN", "DRIVERS", "PASSPORT",
+    "FIRST", "LAST", "MAIDEN",
+    "ADDRESS", "CITY", "STATE",
+    "ZIP", "PHONE", "BIRTHPLACE","PREFIX", "SUFFIX", "COUNTY", "LAT", "LON"
+]
+
+private_patients.drop(
+    columns=sensitive_columns,
+    errors="ignore",
+    inplace=True
+)
+
+# Save privacy-safe datasets
+
+private_patients.to_csv(
+    "outputs/private_patients.csv", index=False
+)
+
+private_conditions.to_csv(
+    "outputs/private_conditions.csv", index=False
+)
+
+private_medications.to_csv(
+    "outputs/private_medications.csv", index=False
+)
+
+private_observations.to_csv(
+    "outputs/private_observations.csv", index=False
+)
+
+print("\nPrivacy-safe datasets generated successfully!")
