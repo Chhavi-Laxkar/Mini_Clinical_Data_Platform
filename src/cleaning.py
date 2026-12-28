@@ -21,11 +21,10 @@ def normalize_dates(data, date_columns):
             cleaned_data[column] = pd.to_datetime(
                 cleaned_data[column],
                 errors="coerce",
-                utc=True,
                 format="mixed"
             )
 
-    return cleaned_data 
+    return cleaned_data
 
 
 
@@ -86,11 +85,12 @@ def normalize_lab_units(data):
             cleaned_data["UNITS"]
             .astype("string")
             .str.strip()
+            .str.lower()
         )
 
         cleaned_data["UNITS"] = cleaned_data["UNITS"].replace({
             "percent": "%",
-            "Percentage": "%"
+            "percentage": "%"
         })
 
     print("\nLab units normalized successfully!")
